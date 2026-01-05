@@ -1,6 +1,11 @@
-import * as cdk from "aws-cdk-lib/core";
+import path from "path";
 import { Construct } from "constructs";
+
+import * as cdk from "aws-cdk-lib/core";
 import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
+import * as lambda from "aws-cdk-lib/aws-lambda";
+
+import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
 
 export class CdkApiCrudStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -12,5 +17,24 @@ export class CdkApiCrudStack extends cdk.Stack {
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
       removalPolicy: cdk.RemovalPolicy.DESTROY, // for demo
     });
+
+    // Helper to create NodeJs Lambdas (L2)
+    const mkFn = (name: string, file: string) =>
+      new NodejsFunction(this, name, {
+        entry: path.join(__dirname, "..", "lambda", file),
+        runtime: lambda.Runtime.NODEJS_20_X,
+        timeout: cdk.Duration.seconds(10),
+        environment: { TABLE_NAME: table.tableName },
+        bundling: {
+          target: "node20",
+          minify: true,
+        },
+      });
+
+    const createFn = mkFn("CreateItemFn", "create.ts");
+    const getFn = mkFn("GetItemFn", "get.ts");
+    const listFn = mkFn("ListItemsFn", "list.ts");
+    const updateFn = mkFn("UpdateItemFn", "update.ts");
+    const removeFn = mkFn("RemoveItemFn", "remove.ts");
   }
 }
