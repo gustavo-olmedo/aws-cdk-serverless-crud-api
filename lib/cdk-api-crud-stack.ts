@@ -36,5 +36,11 @@ export class CdkApiCrudStack extends cdk.Stack {
     const listFn = mkFn("ListItemsFn", "list.ts");
     const updateFn = mkFn("UpdateItemFn", "update.ts");
     const removeFn = mkFn("RemoveItemFn", "remove.ts");
+
+    table.grantReadWriteData(createFn);
+    table.grantReadData(getFn);
+    table.grantReadData(listFn);
+    table.grantReadWriteData(updateFn);
+    table.grantReadWriteData(removeFn);
   }
 }
