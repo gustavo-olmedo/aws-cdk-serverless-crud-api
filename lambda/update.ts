@@ -52,3 +52,15 @@ const fail = (err: any) => ({
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({ error: err?.message ?? "Internal Error" }),
 });
+
+/*
+Notes for what happens:
+
+- Operation: Runs a DynamoDB UpdateItem.
+- Effect: Sets/overwrites three attributes on the item with primary key id:
+  - name ← body.name
+  - description ← body.description
+  - updatedAt ← current ISO timestamp
+  - Aliases: #nm and #d are attribute name placeholders. You must use them when an attribute name is a reserved word (e.g., name) or contains special characters.
+  - Return: Because ReturnValues is "ALL_NEW", res.Attributes will contain the entire item after the update (useful to send back to the client).
+*/
