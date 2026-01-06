@@ -4,6 +4,7 @@ import { Construct } from "constructs";
 import * as cdk from "aws-cdk-lib/core";
 import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
 import * as lambda from "aws-cdk-lib/aws-lambda";
+import * as apigw from "aws-cdk-lib/aws-apigateway";
 
 import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
 
@@ -42,5 +43,27 @@ export class CdkApiCrudStack extends cdk.Stack {
     table.grantReadData(listFn);
     table.grantReadWriteData(updateFn);
     table.grantReadWriteData(removeFn);
+
+    // REST API (L2)
+    const api = new apigw.RestApi(this, "ItemsApi", {
+      restApiName: "Items Service",
+      defaultCorsPreflightOptions: {
+        allowOrigins: apigw.Cors.ALL_ORIGINS,
+        allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+      },
+    });
+
+    const items = api.root.addResource("items");
+    const item = items.addResource("{id}");
+
+    items.addMethod("POST", new apigw.LambdaIntegration(createFn)); // POST /items
+    items.addMethod("GET", new apigw.LambdaIntegration(listFn)); // GET /items
+
+    item.addMethod("GET", new apigw.LambdaIntegration(getFn)); // GET     /items/{id}
+    item.addMethod("PUT", new apigw.LambdaIntegration(updateFn)); // PUT     /items/{id}
+    item.addMethod("DELETE", new apigw.LambdaIntegration(removeFn)); // DELETE  /items/{id}
+
+    new cdk.CfnOutput(this, "ApiUrl", { value: api.url ?? "" });
+    new cdk.CfnOutput(this, "TableName", { value: table.tableName });
   }
 }
